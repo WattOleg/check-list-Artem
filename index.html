@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист документов · Испания · Артем</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #2a210b;
+    --bg2: #5f4510;
+    --surface: rgba(255, 239, 196, 0.14);
+    --surface-strong: rgba(255, 239, 196, 0.2);
+    --border: rgba(255, 231, 167, 0.36);
+    --accent: #d4a017;
+    --accent2: #ffd166;
+    --text: #fff6dd;
+    --muted: #e4d2a3;
+    --done: #7ee081;
+    --done-bg: rgba(22, 75, 36, 0.35);
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 16% 0%, rgba(255, 255, 255, 0.22), transparent 42%),
+      radial-gradient(circle at 88% 18%, rgba(255, 211, 102, 0.26), transparent 34%),
+      linear-gradient(165deg, var(--bg) 0%, var(--bg2) 45%, #7a5715 100%);
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+
+  .label {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #f4e3b4;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff9e6, #ffe08a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.35rem;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.35rem;
+    letter-spacing: 0.02em;
+  }
+
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1.5rem;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 35px rgba(36, 24, 2, 0.33);
+  }
+
+  .progress-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.8rem; }
+  .progress-title { font-size: 0.75rem; color: var(--muted); font-weight: 600; letter-spacing: 0.05em; }
+
+  .progress-pct {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff6d9, #ffd166);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    transition: all 0.3s ease;
+  }
+
+  .bar-track { height: 8px; background: rgba(255, 255, 255, 0.16); border-radius: 99px; overflow: hidden; margin-bottom: 0.6rem; }
+
+  .bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #d29c09, #ffd166);
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%; position: relative;
+  }
+
+  .bar-fill::after {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 20px; height: 100%;
+    background: rgba(255,255,255,0.45); border-radius: 99px; filter: blur(4px);
+  }
+
+  .progress-stats { display: flex; gap: 1rem; font-size: 0.72rem; color: var(--muted); margin-bottom: 0.5rem; flex-wrap: wrap; }
+  .stat-done { color: var(--done); font-weight: 600; }
+  .stat-skip { color: var(--muted); font-style: italic; }
+
+  .sync-status { display: flex; align-items: center; gap: 0.4rem; font-size: 0.68rem; color: var(--muted); }
+  .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); transition: background 0.3s; }
+  .sync-dot.synced { background: var(--done); }
+  .sync-dot.syncing { background: #ffe08a; animation: pulse 1s infinite; }
+  .sync-dot.error { background: #f87171; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .mode-bar { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; }
+  .editor-add { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+  .editor-add.hidden { display: none; }
+  .editor-input {
+    flex: 1; min-width: 0; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.11);
+    color: var(--text); border-radius: 8px; padding: 0.55rem 0.75rem;
+    font-family: 'Manrope', sans-serif; font-size: 0.82rem; outline: none;
+  }
+  .editor-input:focus { border-color: var(--accent); }
+  .editor-add-btn {
+    border: 1px solid #f5cb5c; background: linear-gradient(135deg, #b48200, #d29c09); color: #fff;
+    border-radius: 8px; padding: 0.55rem 0.85rem; font-family: 'Manrope', sans-serif;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .editor-add-btn:hover { filter: brightness(1.08); }
+  .editor-add-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+
+  .mode-btn {
+    font-family: 'Manrope', sans-serif; font-size: 0.75rem; font-weight: 600;
+    padding: 0.45rem 1rem; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.1); color: #f4e3b4; cursor: pointer; transition: all 0.2s;
+  }
+  .mode-btn.active { background: linear-gradient(135deg, #b48200, #d19a08); border-color: #f5cb5c; color: #fff; }
+
+  .readonly-banner {
+    display: none; background: rgba(107, 73, 7, 0.45); border: 1px solid rgba(255, 220, 132, 0.35);
+    border-radius: 10px; padding: 0.6rem 1rem; font-size: 0.75rem;
+    color: #ffe7a4; margin-bottom: 1rem; text-align: center;
+  }
+  .readonly-banner.show { display: block; }
+
+  .checklist { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .item {
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.85rem 1rem;
+    transition: all 0.2s ease; user-select: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(46, 30, 3, 0.26);
+  }
+
+  .item.editable { cursor: pointer; }
+  .item.editable:hover { border-color: #ffe08a; background: var(--surface-strong); transform: translateY(-1px); }
+
+  .item.checked { background: var(--done-bg); border-color: rgba(126, 224, 129, 0.56); }
+  .item.checked .item-text { color: #daf7dd; text-decoration: line-through; text-decoration-color: rgba(126, 224, 129, 0.6); }
+
+  .item.skipped { opacity: 0.38; border-style: dashed; }
+  .item.skipped .item-text { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted); }
+  .item.skipped.editable:hover { opacity: 0.7; border-color: var(--border); background: var(--surface); transform: none; }
+
+  .checkbox {
+    width: 20px; height: 20px; min-width: 20px; border-radius: 6px;
+    border: 2px solid rgba(255, 233, 185, 0.5); display: flex; align-items: center;
+    justify-content: center; transition: all 0.2s ease; margin-top: 1px; background: transparent;
+  }
+  .item.editable:not(.skipped):hover .checkbox { border-color: #ffe08a; }
+  .item.checked .checkbox { background: var(--done); border-color: var(--done); }
+
+  .checkbox svg { opacity: 0; transform: scale(0.5); transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .item.checked .checkbox svg { opacity: 1; transform: scale(1); }
+
+  .item-text { font-size: 0.88rem; line-height: 1.5; color: var(--text); transition: all 0.2s; font-weight: 500; flex: 1; }
+  .item-content { flex: 1; min-width: 0; cursor: pointer; }
+  .item-head { display: flex; align-items: flex-start; gap: 0.55rem; }
+  .item-comment {
+    display: none;
+    margin-top: 0.45rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #f9e7b8;
+    background: rgba(255, 226, 151, 0.12);
+    border: 1px solid rgba(255, 225, 146, 0.28);
+  }
+  .item.expanded .item-comment { display: block; }
+
+  .expand-btn {
+    min-width: 22px; width: 22px; height: 22px; border-radius: 6px;
+    border: 1px solid rgba(255, 223, 147, 0.5); background: transparent;
+    color: #f7dd9b; font-size: 0.72rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0; margin-top: 1px;
+  }
+  .expand-btn:hover { border-color: #ffe08a; color: #ffe08a; background: rgba(255, 224, 138, 0.1); }
+  .item.expanded .expand-btn { transform: rotate(180deg); }
+
+  .skip-btn {
+    min-width: 22px; width: 22px; height: 22px; border-radius: 6px;
+    border: 1px solid rgba(255, 223, 147, 0.5); background: transparent;
+    color: var(--muted); font-size: 0.72rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0; margin-top: 2px; opacity: 0;
+  }
+  .item:hover .skip-btn { opacity: 1; }
+  .item.skipped .skip-btn { opacity: 1; border-color: #ffe08a; color: #ffe08a; font-size: 0.8rem; }
+  .skip-btn:hover { border-color: #f87171 !important; color: #f87171 !important; background: #1a0f0f !important; }
+  .item.skipped .skip-btn:hover { border-color: #4ade80 !important; color: #4ade80 !important; background: transparent !important; }
+
+  .loading { text-align: center; padding: 3rem; color: var(--muted); font-size: 0.85rem; }
+  .loading-spinner {
+    width: 32px; height: 32px; border: 2px solid var(--border);
+    border-top-color: #ffe08a; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 1rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .complete-msg {
+    display: none; text-align: center; margin-top: 1.5rem; padding: 1rem;
+    border-radius: 12px; background: linear-gradient(135deg, rgba(20, 77, 32, 0.52), rgba(85, 61, 10, 0.5));
+    border: 1px solid rgba(126, 224, 129, 0.7); font-family: 'Unbounded', sans-serif;
+    font-size: 0.75rem; color: #c8ffd0; letter-spacing: 0.05em;
+  }
+  .complete-msg.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="label">SPAIN · STUDENT JOURNEY · ARTEM</div>
+<h1>Чек-лист документов на учебу в Испании</h1>
+<div class="subtitle">Для Артема: поступление, виза и переезд на обучение</div>
+
+<div class="mode-bar">
+  <button class="mode-btn active" id="btn-edit" onclick="setMode('edit')">✏️ Режим редактирования</button>
+  <button class="mode-btn" id="btn-view" onclick="setMode('view')">👁 Режим просмотра</button>
+</div>
+
+<div class="editor-add" id="editor-add">
+  <input class="editor-input" id="new-item-input" type="text" placeholder="Добавить новый документ..." maxlength="250" />
+  <button class="editor-add-btn" id="add-item-btn" onclick="handleAddItem()">Добавить</button>
+</div>
+
+<div class="readonly-banner" id="readonly-banner">
+  Режим просмотра - галочки отключены
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-top">
+    <span class="progress-title">ПРОГРЕСС ЧЕК-ЛИСТА</span>
+    <span class="progress-pct" id="pct">0%</span>
+  </div>
+  <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
+  <div class="progress-stats">
+    <span class="stat-done" id="done-count">✓ Выполнено: 0</span>
+    <span id="left-count">○ загрузка...</span>
+    <span class="stat-skip" id="skip-count"></span>
+  </div>
+  <div class="sync-status">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-label">Загрузка...</span>
+  </div>
+</div>
+
+<div id="list">
+  <div class="loading">
+    <div class="loading-spinner"></div>
+    Загрузка данных из Google Sheets...
+  </div>
+</div>
+
+<div class="complete-msg" id="complete">🎉 Все документы готовы к подаче!</div>
+
+<script>
+// Замените URL на Apps Script Артема, связанный с его Google Таблицей.
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyQIWXjETMpchh9l8_xn9b23IprNzKZmKEJEPVlZFNGAogFODSaPuhy07Z5bPhxSYSz/exec';
+
+const DEFAULT_ITEMS = [
+  'Загранпаспорт (действительный минимум 1 год)',
+  'Письмо о зачислении из учебного заведения в Испании',
+  'Подтверждение оплаты обучения (или депозита)',
+  'Анкета на студенческую визу (тип D)',
+  'Фотографии 35x45 мм (2 шт.)',
+  'Медицинская страховка для Испании',
+  'Справка о несудимости + апостиль + перевод',
+  'Медицинская справка для визы',
+  'Подтверждение финансовых средств',
+  'Подтверждение проживания в Испании',
+  'Бронь авиабилетов / маршрут поездки',
+  'Копии всех страниц паспорта с отметками'
+];
+
+const DEFAULT_COMMENTS = {
+  'Загранпаспорт (действительный минимум 1 год)': 'Проверь срок действия на весь период учебы + минимум 3 месяца после. Подготовь 2-3 цветные копии основной страницы.',
+  'Письмо о зачислении из учебного заведения в Испании': 'Нужно официальное письмо (Admission/Enrollment Letter) с программой, сроками и данными учебного заведения.',
+  'Подтверждение оплаты обучения (или депозита)': 'Сохрани квитанцию/инвойс и выписку об оплате. Если оплата частичная - документ о внесенном депозите.',
+  'Анкета на студенческую визу (тип D)': 'Заполни анкету без сокращений, данные должны совпадать с паспортом и письмом о зачислении.',
+  'Фотографии 35x45 мм (2 шт.)': 'Свежие фото на светлом фоне, без очков и головных уборов (если не требуется религией).',
+  'Медицинская страховка для Испании': 'Полис должен покрывать весь период пребывания, без больших франшиз, с покрытием по ЕС/Испании.',
+  'Справка о несудимости + апостиль + перевод': 'Получи оригинал, проставь апостиль, сделай присяжный/нотариальный перевод на испанский.',
+  'Медицинская справка для визы': 'Формулировка должна подтверждать отсутствие заболеваний по международным санитарным правилам.',
+  'Подтверждение финансовых средств': 'Подготовь выписку со счета и документы о доходе спонсора/родителей при необходимости.',
+  'Подтверждение проживания в Испании': 'Подойдет договор аренды, бронь долгосрочного жилья или письмо от принимающей стороны.',
+  'Бронь авиабилетов / маршрут поездки': 'Сделай бронь с реалистичными датами в рамках начала учебной программы.',
+  'Копии всех страниц паспорта с отметками': 'Сканируй страницы с визами, штампами и персональными данными; собери в один PDF.'
+};
+
+let items = [...DEFAULT_ITEMS];
+let state = [];
+let mode = 'edit';
+let isAdding = false;
+let expanded = [];
+let itemComments = [];
+let loadError = '';
+
+function normalizeCell(value) {
+  return value === null || value === undefined ? '' : String(value).trim();
+}
+
+function getRowItem(row) {
+  if (Array.isArray(row)) return normalizeCell(row[0]);
+  if (!row || typeof row !== 'object') return '';
+  return normalizeCell(row.item || row.document || row.name || row.A || row.a || row['Документ']);
+}
+
+function getRowChecked(row) {
+  if (Array.isArray(row)) return row[1];
+  return row ? row.checked : false;
+}
+
+function isHeaderRow(row) {
+  return getRowItem(row).toLowerCase() === 'item' && normalizeCell(getRowChecked(row)).toLowerCase() === 'checked';
+}
+
+function getItemComment(row, itemText) {
+  const comment = Array.isArray(row)
+    ? normalizeCell(row[2])
+    : normalizeCell(
+        row && (
+          row.comment ||
+          row.comments ||
+          row.details ||
+          row.detail ||
+          row.note ||
+          row.notes ||
+          row.C ||
+          row.c ||
+          row['Комментарий'] ||
+          row['Комментарии']
+        )
+      );
+
+  return comment;
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-edit').classList.toggle('active', m === 'edit');
+  document.getElementById('btn-view').classList.toggle('active', m === 'view');
+  document.getElementById('readonly-banner').classList.toggle('show', m === 'view');
+  document.getElementById('editor-add').classList.toggle('hidden', m !== 'edit');
+  render();
+}
+
+function setSyncStatus(status, text) {
+  document.getElementById('sync-dot').className = 'sync-dot ' + status;
+  document.getElementById('sync-label').textContent = text;
+}
+
+async function loadState() {
+  setSyncStatus('syncing', 'Загрузка...');
+  try {
+    const res = await fetch(SCRIPT_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const body = await res.text();
+    const data = JSON.parse(body);
+    if (data && data.ok === false) throw new Error(data.error || 'Apps Script error');
+
+    if (Array.isArray(data)) {
+      const rows = data
+        .filter(row => !isHeaderRow(row))
+        .map(row => ({ raw: row, item: getRowItem(row) }))
+        .filter(row => row.item);
+      const sheetItems = rows.map(row => row.item);
+
+      items = sheetItems;
+      expanded = Array(items.length).fill(false);
+
+      state = rows.map(row => {
+        const val = getRowChecked(row.raw);
+        if (val === 'SKIP' || val === 'skip') return 'skip';
+        return (val === true || val === 'TRUE');
+      });
+      itemComments = rows.map((row, idx) => getItemComment(row.raw, items[idx]));
+
+      if (state.length < items.length) {
+        state = state.concat(Array(items.length - state.length).fill(false));
+      } else if (state.length > items.length) {
+        state = state.slice(0, items.length);
+      }
+      if (itemComments.length < items.length) {
+        itemComments = itemComments.concat(
+          items.slice(itemComments.length).map(text => getItemComment(null, text))
+        );
+      } else if (itemComments.length > items.length) {
+        itemComments = itemComments.slice(0, items.length);
+      }
+    } else {
+      throw new Error('Apps Script returned non-array JSON');
+    }
+    loadError = '';
+    setSyncStatus('synced', 'Синхронизировано с Google Sheets');
+  } catch (e) {
+    loadError = 'Не удалось загрузить данные из Google Sheets. Проверьте публикацию Apps Script и имя листа.';
+    setSyncStatus('error', 'Ошибка связи с Google Sheets');
+    console.error(e);
+  }
+
+  render();
+  updateProgress();
+}
+
+async function saveRow(index, value) {
+  setSyncStatus('syncing', 'Сохранение...');
+  try {
+    const url = `${SCRIPT_URL}?action=save&row=${index}&checked=${value}`;
+    await fetch(url, { mode: 'no-cors' });
+    setSyncStatus('synced', 'Сохранено в Google Sheets');
+  } catch (e) {
+    setSyncStatus('error', 'Ошибка сохранения');
+  }
+}
+
+function setAddLoading(loading) {
+  isAdding = loading;
+  const btn = document.getElementById('add-item-btn');
+  const input = document.getElementById('new-item-input');
+  btn.disabled = loading;
+  input.disabled = loading;
+  btn.textContent = loading ? 'Добавление...' : 'Добавить';
+}
+
+async function addItemToSheet(itemText) {
+  const url = `${SCRIPT_URL}?action=add&item=${encodeURIComponent(itemText)}`;
+  await fetch(url);
+}
+
+async function handleAddItem() {
+  if (mode !== 'edit' || isAdding) return;
+
+  const input = document.getElementById('new-item-input');
+  const raw = input.value.trim();
+  if (!raw) return;
+
+  const normalized = raw.toLowerCase().replace(/\s+/g, ' ');
+  const exists = items.some(item => item.toLowerCase().replace(/\s+/g, ' ') === normalized);
+  if (exists) {
+    setSyncStatus('error', 'Такой документ уже существует');
+    return;
+  }
+
+  setAddLoading(true);
+  setSyncStatus('syncing', 'Добавление документа...');
+  try {
+    await addItemToSheet(raw);
+    await loadState();
+    const created = items.some(item => item.trim() === raw);
+    if (!created) {
+      setSyncStatus('error', 'Добавление не поддерживается текущим backend Apps Script');
+      return;
+    }
+    input.value = '';
+    setSyncStatus('synced', 'Документ добавлен и синхронизирован');
+  } catch (e) {
+    setSyncStatus('error', 'Не удалось добавить документ');
+  } finally {
+    setAddLoading(false);
+  }
+}
+
+function render() {
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+
+  if (loadError) {
+    const error = document.createElement('div');
+    error.className = 'loading';
+    error.textContent = loadError;
+    list.appendChild(error);
+    return;
+  }
+
+  const container = document.createElement('div');
+  container.className = 'checklist';
+
+  items.forEach((text, i) => {
+    const isEditable = mode === 'edit';
+    const isChecked = state[i] === true;
+    const isSkipped = state[i] === 'skip';
+
+    const div = document.createElement('div');
+    let cls = 'item';
+    if (isChecked) cls += ' checked';
+    if (isSkipped) cls += ' skipped';
+    if (expanded[i]) cls += ' expanded';
+    if (isEditable) cls += ' editable';
+    div.className = cls;
+
+    const checkbox = document.createElement('div');
+    checkbox.className = 'checkbox';
+    checkbox.innerHTML = `
+      <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+        <path d="M1 4L4 7.5L10 1" stroke="#0f0f13" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    const content = document.createElement('div');
+    content.className = 'item-content';
+
+    const head = document.createElement('div');
+    head.className = 'item-head';
+
+    const itemText = document.createElement('span');
+    itemText.className = 'item-text';
+    itemText.textContent = text;
+
+    const expandBtn = document.createElement('button');
+    expandBtn.className = 'expand-btn';
+    expandBtn.type = 'button';
+    expandBtn.title = 'Развернуть детали';
+    expandBtn.textContent = '⌄';
+
+    const comment = document.createElement('div');
+    comment.className = 'item-comment';
+    comment.textContent = itemComments[i] || 'Комментарий в столбце C пока не заполнен.';
+
+    head.appendChild(itemText);
+    head.appendChild(expandBtn);
+    content.appendChild(head);
+    content.appendChild(comment);
+    div.appendChild(checkbox);
+    div.appendChild(content);
+
+    if (isEditable) {
+      const skipBtn = document.createElement('button');
+      skipBtn.className = 'skip-btn';
+      skipBtn.type = 'button';
+      skipBtn.title = isSkipped ? 'Вернуть в чек-лист' : 'Не применимо';
+      skipBtn.textContent = isSkipped ? '↩' : '✕';
+      div.appendChild(skipBtn);
+    }
+
+    checkbox.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isEditable || isSkipped) return;
+      state[i] = !state[i];
+      updateProgress();
+      render();
+      saveRow(i, state[i]);
+    });
+
+    expandBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      expanded[i] = !expanded[i];
+      render();
+    });
+
+    content.addEventListener('click', () => {
+      expanded[i] = !expanded[i];
+      render();
+    });
+
+    if (isEditable) {
+      const skipBtn = div.querySelector('.skip-btn');
+      if (skipBtn) {
+        skipBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state[i] = isSkipped ? false : 'skip';
+          updateProgress();
+          render();
+          saveRow(i, state[i] === 'skip' ? 'SKIP' : state[i]);
+        });
+      }
+    }
+
+    container.appendChild(div);
+  });
+
+  list.appendChild(container);
+}
+
+function updateProgress() {
+  const skipped = state.filter(s => s === 'skip').length;
+  const relevant = items.length - skipped;
+  const done = state.filter(s => s === true).length;
+  const pct = relevant > 0 ? Math.round((done / relevant) * 100) : 100;
+
+  document.getElementById('pct').textContent = pct + '%';
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('done-count').textContent = `✓ Выполнено: ${done}`;
+  document.getElementById('left-count').textContent = `○ Осталось: ${relevant - done}`;
+  document.getElementById('skip-count').textContent = skipped > 0 ? `— Не применимо: ${skipped}` : '';
+
+  const msg = document.getElementById('complete');
+  pct === 100 ? msg.classList.add('show') : msg.classList.remove('show');
+}
+
+document.getElementById('new-item-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleAddItem();
+});
+
+loadState();
+setInterval(() => { if (!isAdding) loadState(); }, 15000);
+</script>
+</body>
+</html>
